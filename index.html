@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="2026-12-04.1">
-<title>Tablero de tareas P2P (v3)</title>
+<meta name="app-version" content="2026-12-04.2">
+<title>Tablero de tareas</title>
 <style>
 :root{box-sizing:border-box;--hd:#0f2a4a;--lg:#2f7bff;--acx:#fff;--bg:#eef1f5;--col:#e2e7ee;--card:#fff;--tx:#1b2430;--mut:#667085;--ac:#1d5fd1;--bd:#d5dbe4;--dg:#c0392b;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#11161d;--col:#1a212b;--card:#232b37;--tx:#e8ecf1;--mut:#98a2b3;--ac:#6ea0ff;--bd:#323c4a;--dg:#ff8a7a;color-scheme:dark}}
@@ -108,7 +108,6 @@ header h1{font-size:1.2rem;margin:0;font-weight:600;white-space:nowrap}
 .dot{position:absolute;right:-3px;bottom:-3px;width:11px;height:11px;border-radius:50%;border:2px solid var(--card);background:#94a3b8}.dot.on{background:#22c55e}
 #sp{display:flex;align-items:center;gap:7px;font-size:.9rem;padding:6px 12px;border-radius:20px;background:rgba(255,255,255,.1)}
 #sd{width:9px;height:9px;border-radius:50%;background:#94a3b8;flex:none}#sd.ok{background:#22c55e}#sd.wait{background:#f59e0b}#sd.bad{background:#ef4444}
-#cstat{opacity:.8}
 #bar{display:flex;align-items:flex-end;gap:12px 14px;flex-wrap:wrap;padding:12px 22px;background:var(--card);border-bottom:1px solid var(--bd)}
 #q{flex:1 1 260px;max-width:440px;font:inherit;font-size:1rem;padding:9px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx)}
 .tf{display:flex;flex-direction:column;gap:3px;font-size:.72rem;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
@@ -130,7 +129,7 @@ header h1{font-size:1.2rem;margin:0;font-weight:600;white-space:nowrap}
   <div class="brand"><div class="logo">✓</div><h1>Tablero de tareas</h1></div>
   <div class="hr">
     <div id="onw"><button id="on" class="hb" aria-haspopup="true" aria-expanded="false" title="Usuarios en línea"><span id="mem"></span><span id="onc"></span></button><div id="op" hidden></div></div>
-    <div id="sp" title="Estado de la conexión"><i id="sd"></i><span id="st">Sin conexión</span><span id="cstat"></span></div>
+    <div id="sp" title="Estado de la conexión"><i id="sd"></i><span id="st">Sin conexión</span></div>
     <button id="cn" class="hb">🔗 Conectar</button><button id="cg" class="hb">⚙ Configuración</button>
   </div>
 </header>
@@ -148,8 +147,8 @@ header h1{font-size:1.2rem;margin:0;font-weight:600;white-space:nowrap}
   <label>Tu nombre <input id="nm" maxlength="30" placeholder="Escribe tu nombre"></label>
   <p>Si escribes el nombre de un usuario que ya existe, entras en ese mismo usuario en vez de crear otro (así eres la misma persona en todos tus dispositivos).</p>
   <div id="rm"><h3>Sala con clave (automática)</h3>
-    <p>Los dos escribís la misma clave larga y os conectáis solos, también al volver a abrir la página. Un servidor público de PeerJS solo sirve para que os encontréis; las tareas van directas entre vosotros. Usa una clave difícil de adivinar (mínimo 8 caracteres). Si añades la URL de Firebase, el tablero también se guarda en la nube y quien se conecte después recibe los cambios aunque el otro ya no esté.</p>
-    <input id="rk" type="text" maxlength="80" placeholder="Clave de la sala" autocomplete="off"><input id="fu" type="text" maxlength="200" placeholder="URL de Firebase (opcional: guarda el tablero en la nube)" autocomplete="off" style="margin-top:8px"><br><button id="rj">Entrar en la sala</button> <button id="rl">Salir</button></div>
+    <p>Todos escribís la misma clave y la URL de Firebase y compartís el mismo tablero, que se guarda en la nube. También se entra solo al volver a abrir la página. Usa una clave difícil de adivinar (mínimo 8 caracteres).</p>
+    <input id="rk" type="text" maxlength="80" placeholder="Clave de la sala" autocomplete="off"><input id="fu" type="text" maxlength="200" placeholder="URL de Firebase (obligatoria)" autocomplete="off" style="margin-top:8px"><br><button id="rj">Entrar en la sala</button> <button id="rl">Salir</button></div>
   <h3 style="margin-top:12px">O conexión manual con códigos</h3>
   <div class="two">
     <div><h3>A) Invitar a alguien</h3>
@@ -180,7 +179,7 @@ var $=function(i){return document.getElementById(i)};
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 var PAL=["#1d5fd1","#16a34a","#d97706","#dc2626","#7c3aed","#0891b2","#db2777","#64748b"];
 function rnd(){return Math.random().toString(36).slice(2,8)}
-var S=null,me=null,view="board",sortM="manual",open={},armed={},pend=false,focusNew=null,focusAdd=false,pc=null,dc=null,FX={v:"",p:"",q:""},pres={},dirty={},flushT=null,rafT=0,qT=0,pT=0,dragId=null,peerP=null;
+var S=null,me=null,view="board",sortM="manual",open={},armed={},pend=false,focusNew=null,focusAdd=false,pc=null,dc=null,FX={v:"",p:"",q:""},pres={},dirty={},flushT=null,rafT=0,qT=0,pT=0,dragId=null,stT="Sin conexión",clT="";
 try{S=JSON.parse(localStorage.getItem("p2p-state"))}catch(e){}
 S=S||{};S.cols=S.cols||{};S.tasks=S.tasks||{};S.users=S.users||{};
 try{me=JSON.parse(localStorage.getItem("p2p-me"))}catch(e){}
@@ -189,13 +188,13 @@ if(!Object.keys(S.cols).length)["Por hacer","Revisar MO","PDF listo"].forEach(fu
 if(!S.users[me.id]||S.users[me.id].del)S.users[me.id]={name:me.name,u:Date.now()};
 try{if(localStorage.getItem("p2p-view")==="list")view="list"}catch(e){}
 function save(){try{localStorage.setItem("p2p-state",JSON.stringify(S))}catch(e){}}
-var conns=[],peer=null,room=null,retryT=null,gen=0;
+var room=null;
 // Marcas de borrado (del:true) de más de 30 días: se eliminan del dispositivo y de Firebase
 var TTL=30*864e5;
 function stale(x){return !!(x&&x.del&&Date.now()-(x.u||0)>TTL)}
 function purgeLocal(){var n=0;["cols","tasks","users"].forEach(function(k){Object.keys(S[k]).forEach(function(id){if(id!==me.id&&stale(S[k][id])){delete S[k][id];n++}})});if(n)save();return n}
 function delta(chg){var o={cols:{},tasks:{},users:{}};chg.forEach(function(x){if(S[x[0]][x[1]])o[x[0]][x[1]]=S[x[0]][x[1]]});return JSON.stringify(o)}
-function send(chg){var m=chg?delta(chg):JSON.stringify(S);if(dc&&dc.readyState==="open")try{dc.send(m)}catch(e){}conns.forEach(function(c){if(c.open)try{c.send(m)}catch(e){}})}
+function send(chg){var m=chg?delta(chg):JSON.stringify(S);if(dc&&dc.readyState==="open")try{dc.send(m)}catch(e){}}
 function flush(){clearTimeout(flushT);flushT=null;var ks=Object.keys(dirty);if(!ks.length)return;var chg=ks.map(function(k){return dirty[k]});dirty={};save();send(chg);cloudPush(chg)}
 function sched(){if(rafT)return;rafT=requestAnimationFrame(function(){rafT=0;render()})}
 function put(k,id,f){var r=S[k][id]||{};Object.assign(r,f);r.u=Date.now();S[k][id]=r;dirty[k+"|"+id]=[k,id];if(!flushT)flushT=setTimeout(flush,150);sched()}
@@ -509,7 +508,8 @@ function renderCfg(){
 applyTheme();renderTh();
 $("nm").value=me.name;
 $("nm").onchange=function(){me.name=$("nm").value.trim();saveMe();put("users",me.id,{name:me.name});adopt()};
-function stat(t){$("st").textContent=t;$("sd").className=/^(Conectado|Sala: conectado)/.test(t)?"ok":/rror|No se pudo|debe|admite/.test(t)?"bad":/^Sin conexión/.test(t)?"":"wait"}
+function paint(){var t=clT||stT;$("st").textContent=t;$("sd").className=/^(Conectado|Nube: sincronizada)/.test(t)?"ok":/rror|No se pudo|debe|admite|obligatoria|^Nube: sin conexión|^Falta/.test(t)?"bad":/^Sin conexión/.test(t)?"":"wait"}
+function stat(t){stT=t;paint()}
 function mk(){
   if(!window.RTCPeerConnection){stat("Tu navegador no admite WebRTC");throw new Error("sin webrtc")}
   if(pc)try{pc.close()}catch(e){}
@@ -526,7 +526,7 @@ $("b2").onclick=async function(){try{await pc.setRemoteDescription(dec($("a1").v
 $("b3").onclick=async function(){try{mk();await pc.setRemoteDescription(dec($("o2").value));await pc.setLocalDescription(await pc.createAnswer());await ice();$("a2").value=enc(pc.localDescription);stat("Envía tu respuesta…")}catch(e){stat("Error: invitación no válida")}};
 
 var fb=null,cloudId=null,es=null,cloudI=null,cloudD=null;
-function cstat(t){$("cstat").textContent=t?" · "+t:""}
+function cstat(t){clT=t||"";paint()}
 function cloudUrl(){return fb+"/rooms/"+cloudId+".json"}
 async function cloudSync(){
   if(!fb||!cloudId)return;
@@ -563,51 +563,20 @@ function cloudStart(){
 }
 function h53(s){var a=0xdeadbeef,b=0x41c6ce57;for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)}
 async function rid(k){try{if(window.crypto&&crypto.subtle){var d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("tareas-p2p:"+k));return"tp2p-"+Array.from(new Uint8Array(d)).slice(0,12).map(function(x){return x.toString(16).padStart(2,"0")}).join("")}}catch(e){}return"tp2p-"+h53("tareas-p2p:"+k)+h53(k+":tareas")}
-function statRoom(){if(room)stat(conns.length?"Sala: conectado ("+conns.length+")":"Sala: esperando a la otra persona…")}
-function relayRaw(from,m){conns.forEach(function(c){if(c!==from&&c.open)try{c.send(m)}catch(e){}})}
-function relay(from,chg){relayRaw(from,chg?delta(chg):JSON.stringify(S))}
-function again(){clearTimeout(retryT);retryT=setTimeout(function(){if(room)join()},3000)}
-function killPeer(){gen++;clearTimeout(retryT);conns.slice().forEach(function(c){try{c.close()}catch(e){}});conns=[];if(peer){try{peer.destroy()}catch(e){}peer=null}}
-function addConn(c,isGuest){
-  var tok=gen;
-  c.on("open",function(){if(tok!==gen)return;if(conns.indexOf(c)<0)conns.push(c);statRoom();try{c.send(JSON.stringify(S))}catch(e){}beat()});
-  c.on("data",function(d){try{var m=JSON.parse(d);if(m.pres){notePres(m.pres.id,m.pres.n);relayRaw(c,d);return}var ch=merge(m);if(ch)relay(c,ch)}catch(e){}});
-  var gone=function(){if(tok!==gen)return;var i=conns.indexOf(c);if(i>=0)conns.splice(i,1);statRoom();if(isGuest&&room)again()};
-  c.on("close",gone);c.on("error",gone);
-}
-function guestJoin(id,my){
-  var g=new Peer();peer=g;
-  g.on("open",function(){if(room!==my)return;addConn(g.connect(id,{reliable:true}),true);stat("Sala: conectando…")});
-  g.on("error",function(){if(room===my){stat("Sala: reintentando…");again()}});
-}
-function needPeer(){
-  if(typeof Peer!=="undefined")return Promise.resolve(true);if(peerP)return peerP;
-  peerP=new Promise(function(res){var sc=document.createElement("script");sc.src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js";sc.onload=function(){res(true)};sc.onerror=function(){peerP=null;sc.remove();res(false)};document.head.appendChild(sc)});
-  return peerP;
-}
-async function join(){
-  if(!(await needPeer())){stat("No se pudo cargar PeerJS (¿sin internet?)");return}
-  killPeer();var my=room,id=await rid(my);if(room!==my)return;
-  var p=new Peer(id);peer=p;
-  p.on("open",statRoom);
-  p.on("connection",function(c){addConn(c,false)});
-  p.on("disconnected",function(){try{p.reconnect()}catch(x){}});
-  p.on("error",function(e){
-    if(room!==my)return;
-    if(e.type==="unavailable-id"){try{p.destroy()}catch(x){}guestJoin(id,my)}
-    else{stat("Sala: reintentando…");again()}
-  });
-}
-$("rj").onclick=function(){var k=$("rk").value.trim();if(k.length<8){stat("La clave debe tener al menos 8 caracteres");return}var u=$("fu").value.trim();if(u&&!/^https:\/\//.test(u)){stat("La URL de Firebase debe empezar por https://");return}fb=u?u.replace(/\/+$/,""):null;room=k;try{localStorage.setItem("p2p-room",k);if(fb)localStorage.setItem("p2p-fb",fb);else localStorage.removeItem("p2p-fb")}catch(e){}join();cloudStart()};
-$("rl").onclick=function(){room=null;fb=null;try{localStorage.removeItem("p2p-room");localStorage.removeItem("p2p-fb")}catch(e){}killPeer();cloudStop();stat("Sin conexión")};
+$("rj").onclick=function(){
+  var k=$("rk").value.trim();if(k.length<8){stat("La clave debe tener al menos 8 caracteres");return}
+  var u=$("fu").value.trim().replace(/\/+$/,"");if(!/^https:\/\//.test(u)){stat("La URL de Firebase es obligatoria y debe empezar por https://");return}
+  fb=u;room=k;try{localStorage.setItem("p2p-room",k);localStorage.setItem("p2p-fb",fb)}catch(e){}
+  cloudStart();
+};
+$("rl").onclick=function(){room=null;fb=null;try{localStorage.removeItem("p2p-room");localStorage.removeItem("p2p-fb")}catch(e){}cloudStop();stat("Sin conexión")};
 try{room=localStorage.getItem("p2p-room")||null}catch(e){}
 try{fb=localStorage.getItem("p2p-fb")||null}catch(e){}
 if(fb)$("fu").value=fb;
-if(room){$("rk").value=room;join();cloudStart()}
+if(room){$("rk").value=room;if(fb)cloudStart();else stat("Falta la URL de Firebase")}
 function beat(){
   var n=Date.now(),m=JSON.stringify({pres:{id:me.id,n:n}});
   if(dc&&dc.readyState==="open")try{dc.send(m)}catch(e){}
-  conns.forEach(function(c){if(c.open)try{c.send(m)}catch(e){}});
   if(fb&&cloudId){var b={};b[me.id]=n;fetch(fb+"/rooms/"+cloudId+"/pres.json",{method:"PATCH",body:JSON.stringify(b)}).catch(function(){})}
 }
 setInterval(beat,20000);setInterval(renderPres,10000);
