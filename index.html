@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="2026-12-04.9">
+<meta name="app-version" content="2026-12-04.11">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self' https://*.firebaseio.com https://*.firebasedatabase.app; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Tablero de tareas</title>
@@ -175,7 +175,7 @@ body{display:block;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Hel
 .addb{font:inherit;font-size:.9rem;color:var(--ac);background:transparent;border:1px dashed var(--bd);border-radius:6px;padding:9px;cursor:pointer}.addb:hover{border-color:var(--ac)}
 .lw{border-radius:8px;flex:none}
 .lt{table-layout:fixed}.lt .act .mv{padding:4px 7px}.lt .nmc{flex-wrap:wrap}
-.lt select.asg,.lt td input.lf{font-size:.9rem;padding:6px 8px}
+.lt select.asg,.lt td input.lf{font-size:.9rem;padding:6px 4px 6px 8px}
 .lt th{text-transform:uppercase;letter-spacing:.04em;font-size:.72rem}
 .lt tbody tr:hover td{background:color-mix(in srgb,var(--ac) 5%,var(--card))}
 #dro{position:fixed;inset:0;background:rgba(15,27,45,.45);z-index:79}#dro[hidden],#dr[hidden]{display:none}
@@ -199,6 +199,14 @@ body{display:block;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Hel
  #np,#op{left:0;top:100%;bottom:auto;max-width:92vw}#main{height:auto}#top,#bar,#kpis{padding-left:14px;padding-right:14px}#board{padding:6px 14px 24px}.col{flex:0 0 88vw;min-width:0}
  .dgrid{grid-template-columns:1fr}
 }
+.ibtn{position:relative;width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--tx);cursor:pointer;padding:0}
+.ibtn:hover{border-color:var(--ac);color:var(--ac)}
+#nbc{position:absolute;top:-7px;right:-7px;pointer-events:none}
+#nw{position:relative}
+#np{left:auto;right:0;top:calc(100% + 8px);bottom:auto;width:340px;max-width:calc(100vw - 28px)}
+@media (max-width:860px){#np{left:0;right:auto}}
+.lw{max-width:none}
+#board.listv{align-items:stretch}
 </style>
 </head>
 <body>
@@ -208,7 +216,6 @@ body{display:block;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Hel
   <nav id="nav" aria-label="Secciones">
     <button id="vb" class="ni2" aria-pressed="true">Tablero</button>
     <button id="vl" class="ni2" aria-pressed="false">Lista</button>
-    <div id="nw"><button id="nb" class="ni2" aria-haspopup="true" aria-expanded="false" title="Notificaciones">Notificaciones<span id="nbc" hidden></span></button><div id="np" hidden></div></div>
     <button id="cg" class="ni2">Configuración</button>
   </nav>
   <div id="sfoot">
@@ -218,7 +225,7 @@ body{display:block;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Hel
   </div>
 </aside>
 <main id="main">
-<div id="top"><h2>Ofertas activas</h2><div class="tact"><input id="q" type="search" placeholder="Buscar ofertas…" aria-label="Buscar tareas" autocomplete="off"><button id="nt" class="pb2">+ Nueva tarea</button></div></div>
+<div id="top"><h2>Ofertas activas</h2><div class="tact"><div id="nw"><button id="nb" class="ibtn" aria-haspopup="true" aria-expanded="false" title="Notificaciones" aria-label="Notificaciones"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg><span id="nbc" hidden></span></button><div id="np" hidden></div></div><input id="q" type="search" placeholder="Buscar ofertas…" aria-label="Buscar tareas" autocomplete="off"></div></div>
 <div id="kpis" hidden></div>
 <div id="bar">
   <label class="tf"><span>Asignado a</span><select id="flt"></select></label>
@@ -563,8 +570,8 @@ function autoH(a){a.style.height="auto";a.style.height=(a.scrollHeight+2)+"px"}
 function listView(cs,all){
   var man=sortM==="manual";
   var wrap=el("div","lw"),tb=el("table","lt"),hd=el("thead"),hr=el("tr");
-  [["",44,"Hecho"],["Nombre",0],["Descripción",0],["Fabricante",120],["Prioridad",130],["Asignado a",140],["Estado",130],["",man?160:48,"Acciones"]].forEach(function(c){
-    var th=el("th","",c[0]);if(c[1])th.style.width=c[1]+"px";if(c[2])th.setAttribute("aria-label",c[2]);hr.appendChild(th)});
+  [["",44,"Hecho"],["Nombre",0],["Descripción",0],["Fabricante","clamp(130px,7vw,170px)"],["Prioridad","clamp(135px,7.5vw,180px)"],["Asignado a","clamp(140px,8vw,190px)"],["Estado","clamp(135px,7.5vw,180px)"],["",man?160:48,"Acciones"]].forEach(function(c){
+    var th=el("th","",c[0]);if(c[1])th.style.width=typeof c[1]==="number"?c[1]+"px":c[1];if(c[2])th.setAttribute("aria-label",c[2]);hr.appendChild(th)});
   hd.appendChild(hr);tb.appendChild(hd);
   var bd=el("tbody"),tas=[];
   function cell(c){return el("td",c||"")}
@@ -664,7 +671,6 @@ function openDrawer(id,pre){
   $("dro").hidden=false;dr.hidden=false;setTimeout(function(){ni.focus()},0);
 }
 $("dro").onclick=closeDrawer;
-$("nt").onclick=function(){var cs=colsL();if(cs.length)openDrawer(null,{col:cs[0].id})};
 $("nc").onclick=function(){var id="c"+Date.now().toString(36)+rnd();focusNew=id;put("cols",id,{name:"Nueva columna",ord:Date.now()})};
 function render(){
   var a=document.activeElement,b=$("board");
